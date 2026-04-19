@@ -715,20 +715,21 @@
         };
 
 
+
+        // === BACKEND API BASE URL ===
+        // Change this to your deployed backend URL (no trailing slash)
+        const API_BASE = "https://your-backend-url.onrender.com";
+
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', function() {
-            // Load topics
             loadTopics();
-            // Load topic dashboard
             loadDashboard();
-            // Set up tab switching
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.addEventListener('click', function(event) {
                     const tabName = this.getAttribute('data-tab');
                     switchTab(tabName, event);
                 });
             });
-            // Auto-refresh every 30 seconds
             setInterval(loadDashboard, 30000);
         });
 
@@ -758,7 +759,7 @@
             const btn = document.getElementById('extractPlaylistBtn');
             btn.disabled = true;
             try {
-                const response = await fetch('/api/extract-playlist', {
+                const response = await fetch(`${API_BASE}/api/extract-playlist`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ playlist_url: url })
@@ -799,12 +800,11 @@
         // Load available topics
         async function loadTopics() {
             try {
-                const response = await fetch('/api/topics');
+                const response = await fetch(`${API_BASE}/api/topics`);
+                if (!response.ok) throw new Error("API error: " + response.status);
                 const topics = await response.json();
-                
                 const select = document.getElementById('topicSelect');
                 select.innerHTML = '<option value="">-- Select a Topic --</option>';
-                
                 topics.forEach(topic => {
                     const option = document.createElement('option');
                     option.value = topic.key;
@@ -824,28 +824,22 @@
                 showStatus('Please select a topic', 'error', 'statusMessage');
                 return;
             }
-            
             showStatus('Extracting 50 videos...', 'loading', 'statusMessage');
             const btn = document.getElementById('extractTopicBtn');
             btn.disabled = true;
-            
             try {
-                const response = await fetch('/api/extract', {
+                const response = await fetch(`${API_BASE}/api/extract`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ topic: topicKey })
                 });
-                
                 const data = await response.json();
-                
                 if (!response.ok) {
                     showStatus(`Error: ${data.error || 'Unknown error'}`, 'error', 'statusMessage');
                 } else {
                     showStatus(`✓ ${data.message}`, 'success', 'statusMessage');
                     document.getElementById('currentTopic').textContent = `📌 Current Topic: ${data.topic}`;
                     document.getElementById('currentTopic').style.display = 'inline-block';
-                    
-                    // Load dashboard
                     setTimeout(loadDashboard, 1000);
                 }
             } catch (error) {
@@ -862,27 +856,25 @@
             if (statsMessage.classList.contains('show')) {
                 statsMessage.classList.remove('show');
             }
-            
             try {
                 // Fetch stats
-                const statsRes = await fetch('/api/stats');
+                const statsRes = await fetch(`${API_BASE}/api/stats`);
+                if (!statsRes.ok) throw new Error("API error: " + statsRes.status);
                 const stats = await statsRes.json();
-                
                 document.getElementById('statVideos').textContent = stats.total_videos || 0;
                 document.getElementById('statChannels').textContent = stats.unique_channels || 0;
                 document.getElementById('statTitleLength').textContent = stats.avg_title_length || 0;
-                
                 if (stats.oldest_date && stats.oldest_date !== 'N/A') {
                     document.getElementById('statOldest').textContent = stats.oldest_date.split('T')[0];
                     document.getElementById('statNewest').textContent = stats.newest_date.split('T')[0];
                 }
-                
                 // Fetch and update charts
                 updateVideosByMonthChart();
                 updateTitleLengthChart();
                 updateTopChannelsChart();
                 updateVideosTable();
             } catch (error) {
+                showStatus('Error loading data', 'error', 'statusMessage');
                 console.error('Error loading dashboard:', error);
             }
         }
@@ -890,15 +882,13 @@
         // Chart update functions
         async function updateVideosByMonthChart() {
             try {
-                const response = await fetch('/api/videos-by-month');
+                const response = await fetch(`${API_BASE}/api/videos-by-month`);
+                if (!response.ok) throw new Error("API error: " + response.status);
                 const data = await response.json();
-                
                 const ctx = document.getElementById('videosByMonthChart').getContext('2d');
-                
                 if (charts.videosByMonth) {
                     charts.videosByMonth.destroy();
                 }
-                
                 charts.videosByMonth = new Chart(ctx, {
                     type: 'line',
                     data: {
@@ -931,15 +921,13 @@
 
         async function updateTitleLengthChart() {
             try {
-                const response = await fetch('/api/title-length-distribution');
+                const response = await fetch(`${API_BASE}/api/title-length-distribution`);
+                if (!response.ok) throw new Error("API error: " + response.status);
                 const data = await response.json();
-                
                 const ctx = document.getElementById('titleLengthChart').getContext('2d');
-                
                 if (charts.titleLength) {
                     charts.titleLength.destroy();
                 }
-                
                 charts.titleLength = new Chart(ctx, {
                     type: 'bar',
                     data: {
@@ -970,15 +958,13 @@
 
         async function updateTopChannelsChart() {
             try {
-                const response = await fetch('/api/top-channels');
+                const response = await fetch(`${API_BASE}/api/top-channels`);
+                if (!response.ok) throw new Error("API error: " + response.status);
                 const data = await response.json();
-                
                 const ctx = document.getElementById('topChannelsChart').getContext('2d');
-                
                 if (charts.topChannels) {
                     charts.topChannels.destroy();
                 }
-                
                 charts.topChannels = new Chart(ctx, {
                     type: 'bar',
                     data: {
