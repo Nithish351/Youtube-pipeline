@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Data Pipeline Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        
+        .chart-container h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        
+        .table-container h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1> YouTube Data Pipeline Dashboard</h1>
+            <p>Real-time analytics of extracted YouTube videos</p>
+        </header>
+        
+        <!-- Key Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Videos</div>
+                <div class="stat-value" data-stat="total">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Unique Channels</div>
+                <div class="stat-value" data-stat="channels">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Title Length</div>
+                <div class="stat-value" data-stat="avg-length">--</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Last Updated</div>
+                <div class="stat-value" style="font-size: 0.9em; color: #999;" id="last-updated">--</div>
+            </div>
+        </div>
+        
+        <!-- Charts Grid -->
+        <div class="grid-2">
+            <div class="chart-container">
+                <h2>📈 Videos by Month</h2>
+                <div class="chart-wrapper">
+                    <canvas id="videosChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h2>📊 Title Length Distribution</h2>
+                <div class="chart-wrapper">
+                    <canvas id="titleLengthChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2>🔝 Top 10 Channels</h2>
+            <div class="chart-wrapper">
+                <canvas id="channelsChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Data Table -->
+        <div class="table-container">
+            <h2>📋 Latest Videos</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Channel</th>
+                        <th>Published</th>
+                        <th>Length</th>
+                    </tr>
+                </thead>
+                <tbody id="videosTable">
+                    <!-- Populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            <p>✨ YouTube Data Pipeline | Real-time Dashboard</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">📊 Last Updated: <span id="footer-timestamp">Loading...</span> | Auto-refreshes every 30 seconds</p>
+            <p style="font-size: 0.85em; margin-top: 5px;"><button onclick="location.reload()" style="background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">🔄 Refresh Now</button></p>
+        </footer>
+    </div>
+    
+    <script>
+        // Fetch real-time data from API
+        let chartsInstance = {};
+        
+        async function loadDashboard() {
+            try {
+                // Fetch statistics
+                const statsRes = await fetch('/api/stats');
+                const stats = await statsRes.json();
+                
+                // Update stat cards
+                document.querySelector('[data-stat="total"]').textContent = stats.total_videos;
+                document.querySelector('[data-stat="channels"]').textContent = stats.unique_channels;
+                document.querySelector('[data-stat="avg-length"]').textContent = stats.avg_title_length;
+                
+                // Update timestamp
+                const timestamp = new Date(stats.last_updated).toLocaleString();
+                document.getElementById('last-updated').textContent = new Date(stats.last_updated).toLocaleTimeString();
+                document.getElementById('footer-timestamp').textContent = timestamp;
+                
+                // Fetch videos by month
+                const monthRes = await fetch('/api/videos-by-month');
+                const monthData = await monthRes.json();
+                updateVideosByMonthChart(monthData);
+                
+                // Fetch title length distribution
+                const lengthRes = await fetch('/api/title-length-distribution');
+                const lengthData = await lengthRes.json();
+                updateTitleLengthChart(lengthData);
+                
+                // Fetch top channels
+                const channelsRes = await fetch('/api/top-channels');
+                const channelsData = await channelsRes.json();
+                updateTopChannelsChart(channelsData);
+                
+                // Fetch latest videos
+                const videosRes = await fetch('/api/latest-videos');
+                const videos = await videosRes.json();
+                updateVideosTable(videos);
+                
+                console.log('✓ Dashboard updated with real-time data');
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                // Show error message
+                const header = document.querySelector('header p');
+                if (header) {
+                    header.textContent = '⚠️ Error loading data - Make sure the server is running on http://localhost:5000';
+                    header.style.color = '#ff6b6b';
+                }
+            }
+        }
+        
+        function updateVideosByMonthChart(data) {
+            const ctx = document.getElementById('videosChart').getContext('2d');
+            
+            if (chartsInstance.videosChart) {
+                chartsInstance.videosChart.destroy();
+            }
+            
+            chartsInstance.videosChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Videos Published',
+                        data: data.data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 6,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: 'white',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { font: { size: 12 } }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+        
+        function updateTitleLengthChart(data) {
+            const ctx = document.getElementById('titleLengthChart').getContext('2d');
+            
+            if (chartsInstance.titleLengthChart) {
+                chartsInstance.titleLengthChart.destroy();
+            }
+            
+            chartsInstance.titleLengthChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Number of Videos',
+                        data: data.data,
+                        backgroundColor: [
+                            '#667eea', '#764ba2', '#f093fb', '#4facfe',
+                            '#00f2fe', '#43e97b', '#fa709a'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+        
+        function updateTopChannelsChart(data) {
+            const ctx = document.getElementById('channelsChart').getContext('2d');
+            
+            if (chartsInstance.channelsChart) {
+                chartsInstance.channelsChart.destroy();
+            }
+            
+            chartsInstance.channelsChart = new Chart(ctx, {
+                type: 'barh',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Videos Published',
+                        data: data.data,
+                        backgroundColor: '#667eea',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+        }
+        
+        function updateVideosTable(videos) {
+            const tbody = document.getElementById('videosTable');
+            tbody.innerHTML = '';
+            
+            videos.forEach(video => {
+                const row = `
+                    <tr>
+                        <td><strong>${video.title}</strong></td>
+                        <td><span class="badge">${video.channel}</span></td>
+                        <td>${video.date}</td>
+                        <td>${video.length}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+        
+        // Load dashboard on page load
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+        
+        // Auto-refresh every 30 seconds
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>

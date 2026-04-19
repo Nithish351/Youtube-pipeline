@@ -1,0 +1,94 @@
+<!-- Playlist Analysis Tab (to be added to index_channel.html or as a new tab) -->
+<div id="playlist-tab" class="tab-content">
+    <div class="channel-section">
+        <h2 style="margin-bottom: 20px; color: #333;">📃 YouTube Playlist Analysis</h2>
+        <p class="help-text">
+            Paste a YouTube playlist link (e.g., https://www.youtube.com/playlist?list=PL...) to fetch and analyze all videos from that playlist. The system will show total videos, views, likes, and the latest 10 videos.
+        </p>
+        <div class="channel-input-group">
+            <input 
+                type="text" 
+                id="playlistUrl" 
+                placeholder="Paste YouTube playlist URL (e.g., https://www.youtube.com/playlist?list=PL...)" 
+                title="Enter a YouTube playlist URL"
+            >
+            <button id="extractPlaylistBtn" onclick="extractPlaylist()" title="Analyze the playlist">
+                📋 Analyze Playlist
+            </button>
+        </div>
+        <div id="playlistStatusMessage" class="status-message"></div>
+        <div id="playlistStatsGrid" class="stats-grid">
+            <div class="stat-card"><h3>Total Videos</h3><div class="value" id="playlistStatVideos">0</div></div>
+            <div class="stat-card alt"><h3>Total Views</h3><div class="value" id="playlistStatViews">0</div></div>
+            <div class="stat-card"><h3>Avg Views/Video</h3><div class="value" id="playlistStatAvgViews">0</div></div>
+            <div class="stat-card alt"><h3>Total Likes</h3><div class="value" id="playlistStatLikes">0</div></div>
+            <div class="stat-card"><h3>Avg Likes/Video</h3><div class="value" id="playlistStatAvgLikes">0</div></div>
+            <div class="stat-card alt"><h3>Avg Title Length</h3><div class="value" id="playlistStatTitleLength">0</div><div class="unit">characters</div></div>
+        </div>
+        <div class="data-table-container">
+            <h3>📋 Latest 10 Videos</h3>
+            <table class="data-table" id="playlistVideosTable">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Published Date</th>
+                        <th>Views</th>
+                        <th>Likes</th>
+                    </tr>
+                </thead>
+                <tbody id="playlistVideosTableBody">
+                    <tr><td colspan="4" class="empty-state">Paste a playlist URL and click Analyze to load playlist data</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+async function extractPlaylist() {
+    const url = document.getElementById('playlistUrl').value.trim();
+    if (!url) {
+        showStatus('Please enter a playlist URL', 'error', 'playlistStatusMessage');
+        return;
+    }
+    showStatus('Analyzing playlist (this may take a moment)...', 'loading', 'playlistStatusMessage');
+    const btn = document.getElementById('extractPlaylistBtn');
+    btn.disabled = true;
+    try {
+        const response = await fetch('/api/extract-playlist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playlist_url: url })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            showStatus(`Error: ${data.error || 'Unknown error'}`, 'error', 'playlistStatusMessage');
+        } else {
+            showStatus('✓ Playlist analyzed successfully', 'success', 'playlistStatusMessage');
+            document.getElementById('playlistStatVideos').textContent = data.total_videos || 0;
+            document.getElementById('playlistStatViews').textContent = formatNumber(data.total_views || 0);
+            document.getElementById('playlistStatAvgViews').textContent = formatNumber(data.avg_views_per_video || 0);
+            document.getElementById('playlistStatLikes').textContent = formatNumber(data.total_likes || 0);
+            document.getElementById('playlistStatAvgLikes').textContent = formatNumber(data.avg_likes_per_video || 0);
+            document.getElementById('playlistStatTitleLength').textContent = (data.avg_title_length || 0).toFixed(1);
+            // Latest 10 videos
+            const tbody = document.getElementById('playlistVideosTableBody');
+            if (data.latest_10_videos && data.latest_10_videos.length > 0) {
+                tbody.innerHTML = data.latest_10_videos.map(v => `
+                    <tr>
+                        <td>${v.title}</td>
+                        <td>${v.published_at}</td>
+                        <td>${formatNumber(v.view_count)}</td>
+                        <td>${formatNumber(v.like_count)}</td>
+                    </tr>
+                `).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No videos found</td></tr>';
+            }
+        }
+    } catch (error) {
+        showStatus('Server error. Check console.', 'error', 'playlistStatusMessage');
+    } finally {
+        btn.disabled = false;
+    }
+}
+</script>
